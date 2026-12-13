@@ -30,44 +30,53 @@ The interface is available in English and Brazilian Portuguese.
 - local JSON audit records under `.alfred/runs`;
 - human-readable or JSON output for automation;
 - a secure Go preset and completions for Bash, Zsh, and PowerShell;
-- versioned native releases with checksums, SBOMs, provenance attestations, and
-  post-publication smoke tests.
+- a release pipeline configured to produce checksums, SBOMs, provenance
+  attestations, and post-publication smoke tests.
 
 ## Install
 
-Download the installer from the release you intend to trust. The installers
-verify the selected binary archive against the published SHA-256 checksum
-before installation.
+### Published binary
+
+The latest published version is [v0.1.0](https://github.com/Vinicius0812/alfred-cli/releases/tag/v0.1.0).
+Download the archive for your OS and architecture and `checksums.txt` from
+that release. [Verify the checksum](#verify-a-release) before extracting the
+archive. It contains `alfred.exe` on Windows or `alfred` on Linux and macOS.
+
+The v0.1.0 binary **does not include the workflow engine**. To try
+`alfred workflow list` or `alfred run verify --dry-run`, build from source.
+The planned v0.2.0 release is not published yet.
+
+### Build from source
+
+With Git and Go 1.26 or later installed, clone the repository and build the
+current development version.
 
 Windows PowerShell:
 
 ```powershell
-$version = "v0.2.0"
-$installer = Join-Path $env:TEMP "install-alfred.ps1"
-Invoke-WebRequest -Uri "https://github.com/Vinicius0812/alfred-cli/releases/download/$version/install.ps1" -OutFile $installer
-PowerShell -NoProfile -ExecutionPolicy Bypass -File $installer -Version $version
+git clone https://github.com/Vinicius0812/alfred-cli.git
+cd alfred-cli
+New-Item -ItemType Directory -Force -Path bin | Out-Null
+go build -trimpath -o bin/alfred.exe ./cmd/alfred
+.\bin\alfred.exe --version
 ```
 
 Linux or macOS:
 
 ```bash
-version="v0.2.0"
-curl -fsSLo install-alfred.sh "https://github.com/Vinicius0812/alfred-cli/releases/download/$version/install.sh"
-ALFRED_VERSION="$version" sh ./install-alfred.sh
-```
-
-To build from source:
-
-```bash
+git clone https://github.com/Vinicius0812/alfred-cli.git
+cd alfred-cli
+mkdir -p bin
 go build -trimpath -o bin/alfred ./cmd/alfred
 ./bin/alfred --version
 ```
 
-Use `bin/alfred.exe` on Windows.
+For the examples below, add the binary's directory to your `PATH` or replace
+`alfred` with the full path to the binary.
 
 ## Quick start
 
-Create a minimal configuration:
+In a project directory, use the source build to create a minimal configuration:
 
 ```bash
 alfred init --project example-api
@@ -148,17 +157,18 @@ language values are rejected instead of silently falling back.
 
 ## Verify a release
 
-After checking an archive against `checksums.txt`, users with GitHub CLI can
-verify that GitHub Actions produced the artifact from this repository:
+Compare your archive's SHA-256 hash with the line for that exact filename in
+`checksums.txt` from the same release before extracting the archive. For example,
+on Windows PowerShell for the published x64 archive:
 
-```bash
-gh attestation verify alfred_v0.2.0_linux_amd64.tar.gz \
-  --repo Vinicius0812/alfred-cli
+```powershell
+Get-FileHash -Algorithm SHA256 .\alfred_v0.1.0_windows_amd64.zip
 ```
 
-Each target also has a matching `*.cdx.json` CycloneDX SBOM in the release.
-An attestation proves build provenance, not that an artifact is vulnerability
-free; users should still evaluate the source, workflow, checksum, and SBOM.
+On Linux use `sha256sum <archive>`; on macOS use `shasum -a 256 <archive>`.
+If the hashes do not match, do not use the download. The v0.1.0 release
+provides checksums; the [release guide](docs/release.md) describes provenance
+attestations and SBOMs for future releases.
 
 ## Security model
 
